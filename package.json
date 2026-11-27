@@ -3,6 +3,7 @@
   "version": "1.1.0",
   "description": "Zmiana rozmiaru obrazów offline: piksele, cale, centymetry i DPI",
   "author": "Marek",
+  "license": "MIT",
   "private": true,
   "main": "desktop/main.cjs",
   "scripts": {

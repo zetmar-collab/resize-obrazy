@@ -81,3 +81,7 @@ Testy używają własnego profilu i katalogu `test-results`.
 PWA pozostaje dostępna przez serwer HTTP; działa także offline po pierwszym wczytaniu. Przeglądarkowy Canvas przelicza cm/cale na piksele, obsługuje ramkę, znak wodny, limit KB i przycięcie (tryb „Automatycznie” kadruje środek). Własne DPI w metadanych, AVIF/TIFF, zachowanie EXIF i natywny zapis folderu są funkcjami wersji EXE.
 
 Dokumentacja bibliotek: [Sharp — zapis metadanych](https://sharp.pixelplumbing.com/api-output/), [electron-builder — przenośne pakiety Windows](https://www.electron.build/v26/docs/win/).
+
+## Licencja
+
+[MIT](LICENSE). Aplikacja korzysta z bibliotek [Electron](https://www.electronjs.org/) (MIT) i [Sharp](https://sharp.pixelplumbing.com/) (Apache 2.0) z libvips (LGPL 3.0 lub nowsza). Pliki licencji Electron, Chromium i Sharp są dołączone do zbudowanej aplikacji; libvips jest dołączony jako osobna, niezmieniona biblioteka DLL.
