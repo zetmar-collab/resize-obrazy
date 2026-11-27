@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; object-src 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zmiana rozmiaru obrazów</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f6fff">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{
+  --bg:#f4f5f7; --panel:#ffffff; --ink:#1b1f27; --muted:#667085; --line:#dfe3ea;
+  --accent:#0f6fff; --accent-ink:#ffffff; --ok:#12805c; --bad:#c0352b; --warn:#a15c00; --chip:#eef1f6;
+  color-scheme: light;
+}
+:root[data-theme="dark"]{ --bg:#14171c; --panel:#1d2128; --ink:#e8ebf0; --muted:#98a2b3; --line:#2f3641;
+    --accent:#4d8dff; --accent-ink:#0b1220; --ok:#4cc79a; --bad:#ff7b72; --warn:#f0b35a; --chip:#272d37; color-scheme: dark; }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:16px}
+h1{font-size:22px;margin:0}
+.sub{color:var(--muted);margin:2px 0 0}
+.grid{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.card h2{font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+fieldset.plain{border:0;margin:0;padding:0;min-width:0}
+fieldset.plain:disabled{opacity:.6}
+label,.label{display:block;font-size:13px;color:var(--muted);margin:0 0 4px}
+.row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.row>*{flex:1;min-width:0}
+.field{margin-bottom:14px}
+input[type=number],input[type=text],select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);font:inherit}
+input[type=color]{width:100%;height:38px;padding:2px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}
+input:focus,select:focus,button:focus-visible,.drop:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[type=range]{width:100%}
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--bg);color:var(--ink);padding:8px;font:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
+.check{display:flex;gap:8px;align-items:center;font-size:14px;color:var(--ink);margin:0 0 8px}
+.check input{margin:0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chip{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:5px 11px;font:inherit;font-size:13px;cursor:pointer}
+.chip:hover{border-color:var(--accent)}
+.chip-group{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:var(--chip);overflow:hidden}
+.chip-group .chip{border:0;border-radius:0}
+.chip-group .chip+.chip{border-left:1px solid var(--line);padding:5px 8px}
+.group-title{font-size:12px;color:var(--muted);margin:6px 0 4px}
+.drop{border:2px dashed var(--line);border-radius:10px;padding:34px 16px;text-align:center;cursor:pointer;color:var(--muted);transition:border-color .15s,background .15s}
+.drop.over,.drop:hover{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 6%,transparent)}
+.drop strong{color:var(--ink)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:14px 0 4px}
+.btn{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:7px;padding:9px 14px;font:inherit;cursor:pointer;white-space:nowrap}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.list{display:grid;gap:8px;margin-top:10px}
+.item{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:8px}
+.thumb{width:56px;height:56px;padding:0;border:0;border-radius:5px;background:var(--chip);cursor:zoom-in;overflow:hidden}
+.thumb:disabled{cursor:default}
+.thumb img{width:56px;height:56px;object-fit:cover;display:block}
+.meta{min-width:0}
+.name{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.info{font-size:13px;color:var(--muted)}
+.info .ok,.ok{color:var(--ok)} .info .bad,.bad{color:var(--bad)} .warn{color:var(--warn)}
+.act{display:flex;gap:6px}
+.act a,.act button{font-size:13px;padding:6px 10px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-decoration:none;cursor:pointer;font-family:inherit}
+.act button:disabled{opacity:.45;cursor:not-allowed}
+.empty{color:var(--muted);text-align:center;padding:18px 0 4px}
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.preferences{display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin-top:14px}
+.preferences select{width:auto;min-width:140px}
+summary{cursor:pointer;color:var(--muted);font-size:13px}
+details[open] summary{margin-bottom:10px}
+.progress{display:flex;gap:10px;align-items:center;margin:10px 0 0}
+.progress progress{flex:1;height:10px}
+.progress span{font-size:13px;color:var(--muted);white-space:nowrap}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);padding:16px;max-width:min(1200px,95vw);width:95vw}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:700px){.compare{grid-template-columns:1fr}}
+.compare figure{margin:0;display:grid;gap:6px}
+.compare img{width:100%;max-height:70vh;object-fit:contain;background:repeating-conic-gradient(var(--chip) 0 25%,transparent 0 50%) 0 0/16px 16px;border-radius:6px}
+.compare figcaption{font-size:13px;color:var(--muted)}
+.dialog-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
+.dialog-bar h3{margin:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Zmiana rozmiaru obrazów</h1>
+    <p class="sub">Działa offline. Pliki nie opuszczają Twojego urządzenia.</p>
+    <div class="preferences">
+      <div><label for="theme">Motyw</label><select id="theme"><option value="system">Systemowy</option><option value="light">Jasny</option><option value="dark">Ciemny</option></select></div>
+      <div><label for="language">Język</label><select id="language"><option value="pl">Polski</option><option value="en">English</option></select></div>
+      <button class="btn" id="sendTo" type="button" hidden>Dodaj do menu „Wyślij do”</button>
+    </div>
+    <p class="hint" id="sendToInfo" aria-live="polite"></p>
+    <button class="btn" id="install" type="button" hidden style="margin-top:10px">Zainstaluj aplikację</button>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-label="Ustawienia">
+      <h2>Ustawienia</h2>
+      <fieldset class="plain" id="settingsFields">
+
+      <div class="field">
+        <span class="label" id="modeLabel">Tryb wymiarów</span>
+        <div class="seg" role="group" aria-labelledby="modeLabel">
+          <button type="button" id="modePx" aria-pressed="true">Piksele</button>
+          <button type="button" id="modeCm" aria-pressed="false">cm</button>
+          <button type="button" id="modeIn" aria-pressed="false">Cale</button>
+          <button type="button" id="modePct" aria-pressed="false">Procent</button>
+        </div>
+      </div>
+
+      <details class="field" id="presetDetails">
+        <summary>Gotowe presety</summary>
+        <div class="group-title">Media społecznościowe i WWW</div>
+        <div class="chips" id="presets"></div>
+        <div class="group-title">Odbitki (300 DPI, przycięcie)</div>
+        <div class="chips" id="printPresets"></div>
+        <div class="group-title">Moje presety</div>
+        <div class="chips" id="customPresets"></div>
+        <div class="row">
+          <div><label for="presetName">Nazwa presetu</label><input type="text" id="presetName" maxlength="40"></div>
+          <button class="btn" id="savePreset" type="button" style="flex:none">Zapisz bieżące</button>
+        </div>
+      </details>
+
+      <div id="pxBox">
+        <div class="field row">
+          <div><label for="w" id="wLabel">Szerokość (px)</label><input type="number" id="w" min="0.01" step="any" max="20000" placeholder="auto"></div>
+          <div><label for="h" id="hLabel">Wysokość (px)</label><input type="number" id="h" min="0.01" step="any" max="20000" placeholder="auto"></div>
+        </div>
+        <div class="hint" style="margin-top:-8px;margin-bottom:12px">Wpisz jeden wymiar, a drugi policzy się z proporcji każdego zdjęcia.</div>
+        <div class="field">
+          <label for="fit">Gdy podasz oba wymiary</label>
+          <select id="fit">
+            <option value="contain">Zmieść w polu, bez przycinania</option>
+            <option value="cover">Wypełnij pole i przytnij</option>
+            <option value="stretch">Rozciągnij do wymiarów</option>
+          </select>
+        </div>
+        <div class="field" id="positionBox" hidden>
+          <label for="position">Punkt kadrowania</label>
+          <select id="position">
+            <option value="centre">Środek</option>
+            <option value="attention">Automatycznie (najciekawszy fragment)</option>
+            <option value="north">Góra</option>
+            <option value="south">Dół</option>
+            <option value="west">Lewa strona</option>
+            <option value="east">Prawa strona</option>
+          </select>
+          <div class="hint" id="positionHint" hidden>W przeglądarce tryb automatyczny kadruje środek.</div>
+        </div>
+        <label class="check"><input type="checkbox" id="autoOrient"> Obróć pole do orientacji zdjęcia</label>
+        <label class="check"><input type="checkbox" id="noUp" checked> Nie powiększaj mniejszych zdjęć</label>
+      </div>
+
+      <div id="pctBox" hidden>
+        <div class="field">
+          <label for="pct">Skala: <span id="pctVal">50</span>%</label>
+          <input type="range" id="pct" min="1" max="200" value="50">
+        </div>
+      </div>
+
+      <div class="field" style="margin-top:14px">
+        <label for="dpi">Rozdzielczość do druku (DPI)</label>
+        <input type="number" id="dpi" min="1" max="2400" step="1" value="300">
+        <div class="hint" id="dpiHint">Cale × DPI = piksele. Centymetry ÷ 2,54 × DPI = piksele. Puste wymiary pozwalają zmienić samo DPI bez zmiany liczby pikseli.</div>
+        <div class="hint" id="sizeHint" aria-live="polite"></div>
+      </div>
+      <div class="field">
+        <label for="fmt">Format wyjściowy</label>
+        <select id="fmt">
+          <option value="image/jpeg">JPG</option>
+          <option value="image/png">PNG</option>
+          <option value="image/webp">WebP</option>
+          <option value="image/avif" class="desktop-only">AVIF</option>
+          <option value="image/tiff" class="desktop-only">TIFF</option>
+          <option value="same">Jak w oryginale</option>
+        </select>
+      </div>
+      <div class="field" id="qBox">
+        <label for="q">Jakość: <span id="qVal">88</span></label>
+        <input type="range" id="q" min="40" max="100" value="88">
+      </div>
+      <div class="field" id="maxBox">
+        <label for="maxKB">Maksymalny rozmiar pliku (KB)</label>
+        <input type="number" id="maxKB" min="0" max="100000" step="1" placeholder="bez limitu">
+        <div class="hint">Jakość JPG, WebP i AVIF zostanie obniżona (do 40), aż plik zmieści się w limicie.</div>
+      </div>
+      <div class="hint">PNG i TIFF zapisywane są bez utraty jakości, suwak ich nie dotyczy. Przezroczystość w JPG zamienia się na białe tło.</div>
+
+      <details class="field" style="margin-top:14px">
+        <summary>Ramka i znak wodny</summary>
+        <div class="field row">
+          <div><label for="border">Ramka (mm)</label><input type="number" id="border" min="0" max="50" step="0.5" placeholder="0"></div>
+          <div><label for="borderColor">Kolor ramki</label><input type="color" id="borderColor" value="#ffffff"></div>
+        </div>
+        <div class="hint" style="margin-top:-8px;margin-bottom:12px">Ramka mieści się w docelowym rozmiarze, np. 10×15 cm z białym marginesem.</div>
+        <div class="field"><label for="wmText">Tekst znaku wodnego</label><input type="text" id="wmText" maxlength="100" placeholder="© Twoje imię"></div>
+        <div class="field">
+          <label for="wmPos">Położenie znaku</label>
+          <select id="wmPos">
+            <option value="southeast">Prawy dolny róg</option>
+            <option value="southwest">Lewy dolny róg</option>
+            <option value="northeast">Prawy górny róg</option>
+            <option value="northwest">Lewy górny róg</option>
+            <option value="centre">Środek</option>
+          </select>
+        </div>
+        <div class="field row">
+          <div><label for="wmOpacity">Krycie: <span id="wmOpacityVal">70</span>%</label><input type="range" id="wmOpacity" min="10" max="100" value="70"></div>
+          <div><label for="wmSize">Wielkość: <span id="wmSizeVal">4</span>%</label><input type="range" id="wmSize" min="1" max="20" value="4"></div>
+        </div>
+      </details>
+
+      <div class="field">
+        <label class="check"><input type="checkbox" id="keepMeta"> Zachowaj metadane EXIF (aparat, autor, lokalizacja GPS)</label>
+        <div class="hint" id="metaHint">Domyślnie metadane są usuwane; zostaje tylko DPI. Chroni to lokalizację zdjęć publikowanych w sieci.</div>
+      </div>
+
+      <div class="field">
+        <label for="nameTpl">Szablon nazwy pliku</label>
+        <input type="text" id="nameTpl" maxlength="120" spellcheck="false">
+        <div class="hint">Znaczniki: {name} nazwa, {w} {h} wymiary, {dpi}, {n} numer, {fmt} format.</div>
+      </div>
+      </fieldset>
+    </section>
+
+    <section class="card" aria-label="Pliki">
+      <h2>Pliki</h2>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Wybierz lub upuść obrazy">
+        <strong>Przeciągnij zdjęcia tutaj</strong><br>albo kliknij, żeby wybrać (JPG, PNG, WebP, GIF, BMP, AVIF; TIFF w EXE)
+      </div>
+      <input type="file" id="file" accept="image/*,.tif,.tiff" multiple hidden>
+      <input type="file" id="directory" accept="image/*" webkitdirectory multiple hidden>
+
+      <div class="bar">
+        <button class="btn" id="folder" type="button">Wybierz cały katalog</button>
+        <label class="check"><input type="checkbox" id="recursive"> Uwzględnij podkatalogi</label>
+        <label class="check"><input type="checkbox" id="keepFolders"> Zachowaj strukturę podkatalogów przy zapisie</label>
+      </div>
+      <p class="hint" id="folderInfo" aria-live="polite"></p>
+      <p class="hint">Wyniki zapisuj przyciskiem „Zapisz do folderu” lub jako ZIP. Oryginały pozostają bez zmian. Obrazy animowane są zapisywane jako pierwsza klatka.</p>
+      <div class="progress" id="progressBox" hidden>
+        <progress id="progress" max="1" value="0"></progress>
+        <span id="progressText" aria-live="polite"></span>
+        <button class="btn" id="cancel" type="button">Zatrzymaj</button>
+      </div>
+      <div class="bar">
+        <span id="summary" class="info" role="status" aria-live="polite">Brak plików</span>
+        <span class="row" style="flex:none">
+          <button class="btn" id="resume" type="button" hidden>Wznów</button>
+          <button class="btn" id="clear" type="button" disabled>Wyczyść</button>
+          <button class="btn primary" id="saveFolder" type="button" disabled hidden>Zapisz do folderu</button>
+          <button class="btn" id="zip" type="button" disabled>Pobierz wszystko (ZIP)</button>
+        </span>
+      </div>
+      <div class="list" id="list"><div class="empty">Dodaj pliki, a wyniki pojawią się tutaj.</div></div>
+    </section>
+  </div>
+</div>
+
+<dialog id="previewDialog" aria-labelledby="previewTitle">
+  <div class="dialog-bar">
+    <h3 id="previewTitle"></h3>
+    <button class="btn" id="previewClose" type="button">Zamknij</button>
+  </div>
+  <div class="compare">
+    <figure><img id="previewBefore" alt=""><figcaption id="previewBeforeText"></figcaption></figure>
+    <figure><img id="previewAfter" alt=""><figcaption id="previewAfterText"></figcaption></figure>
+  </div>
+</dialog>
+
+<script src="image-math.js"></script>
+<script src="zip.js"></script>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

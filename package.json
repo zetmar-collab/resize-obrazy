@@ -1,0 +1,54 @@
+{
+  "name": "resize-desktop",
+  "version": "1.1.0",
+  "description": "Zmiana rozmiaru obrazów offline: piksele, cale, centymetry i DPI",
+  "author": "Marek",
+  "private": true,
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.cjs",
+    "build": "electron-builder --win portable --x64",
+    "build:dir": "electron-builder --win --dir --x64",
+    "test:app": "node scripts/check-app.cjs && node scripts/check-pwa.cjs"
+  },
+  "build": {
+    "appId": "pl.marek.resize",
+    "productName": "Resize Obrazy",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "desktop/**",
+      "index.html",
+      "app.js",
+      "image-math.js",
+      "zip.js",
+      "i18n.js",
+      "manifest.webmanifest",
+      "icons/**"
+    ],
+    "asarUnpack": [
+      "node_modules/@img/**",
+      "node_modules/sharp/**"
+    ],
+    "npmRebuild": false,
+    "win": {
+      "target": "portable",
+      "icon": "icons/icon-512.png",
+      "signExecutable": false
+    },
+    "portable": {
+      "artifactName": "Resize-Obrazy-${version}-Windows-x64.exe"
+    }
+  },
+  "dependencies": {
+    "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
+    "exif-reader": "^2.0.3",
+    "playwright": "^1.65.1"
+  }
+}
