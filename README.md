@@ -6,7 +6,12 @@ Interfejs jest dostępny po polsku i angielsku. U góry okna wybierz **Język / 
 
 ## Uruchamianie
 
-Uruchom `dist/Resize-Obrazy-1.1.0-Windows-x64.exe`. Jest to wersja przenośna: nie wymaga instalatora ani zainstalowanego Node.js. Pierwsze uruchomienie obejmuje rozpakowanie plików do katalogu tymczasowego.
+Gotowe pliki są w zakładce [Releases](https://github.com/zetmar-collab/resize-obrazy/releases). Dostępne są dwie wersje:
+
+- **Instalator** `Resize-Obrazy-1.1.0-Setup-x64.exe` — instaluje aplikację dla bieżącego użytkownika (bez uprawnień administratora), pozwala wybrać katalog, tworzy skróty na pulpicie i w menu Start oraz dodaje deinstalator w „Ustawienia → Aplikacje”. Instalator jest po polsku i angielsku.
+- **Wersja przenośna** `Resize-Obrazy-1.1.0-Windows-x64.exe` — nie wymaga instalacji; pierwsze uruchomienie rozpakowuje pliki do katalogu tymczasowego, więc startuje wolniej.
+
+Żadna z wersji nie wymaga Node.js. Pliki nie mają podpisu certyfikatem wydawcy, więc Windows SmartScreen może wyświetlić ostrzeżenie: kliknij **Więcej informacji → Uruchom mimo to**.
 
 1. Dodaj pliki, przeciągnij je na okno lub kliknij **Wybierz cały katalog**.
 2. Opcjonalnie zaznacz **Uwzględnij podkatalogi** przed wyborem katalogu.
@@ -47,9 +52,10 @@ npm test
 npm run test:app
 npm start
 npm run build
+npm run build:installer
 ```
 
-`npm run build` tworzy przenośny EXE w `dist/`. Plik `package-lock.json` zapisuje wersje zależności. Kompilacja pobiera Electron i narzędzia pakujące; gotowa aplikacja działa offline. EXE nie ma podpisu certyfikatem wydawcy, więc Windows SmartScreen może wyświetlić ostrzeżenie.
+`npm run build` tworzy przenośny EXE w `dist/`, `npm run build:installer` — instalator NSIS, a `npm run build:all` oba naraz. `node scripts/check-app.cjs --exe="C:\ścieżka\Resize Obrazy.exe"` testuje zainstalowaną kopię. Plik `package-lock.json` zapisuje wersje zależności. Kompilacja pobiera Electron i narzędzia pakujące; gotowa aplikacja działa offline. EXE nie ma podpisu certyfikatem wydawcy, więc Windows SmartScreen może wyświetlić ostrzeżenie.
 
 ## Architektura
 

@@ -29,6 +29,7 @@ Nowe funkcje:
 - Ramka w milimetrach (mieści się w docelowym rozmiarze) i tekstowy znak wodny.
 - Wyjście AVIF i TIFF (EXE).
 - Otwieranie plików i folderów z argumentów oraz przycisk „Dodaj do menu »Wyślij do«”.
+- Instalator Windows (NSIS, PL/EN): instalacja dla bieżącego użytkownika, wybór katalogu, skróty, deinstalator.
 
 ## 1.0.0 — 2026-11-27
 

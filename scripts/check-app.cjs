@@ -46,10 +46,13 @@ async function listFiles(dir, prefix = '') {
   await fs.writeFile(path.join(fixtures,'notatka.txt'),'pomijana');
   const opened=path.join(root,'test-results','otwarty.png');
   await fs.writeFile(opened,await sharp({create:{width:300,height:300,channels:3,background:'#00aa00'}}).png().toBuffer());
-  const packaged=process.argv.includes('--packaged');
+  // --packaged testuje dist/win-unpacked, --exe=<ścieżka> dowolną zainstalowaną kopię.
+  const exeArg=process.argv.find(arg=>arg.startsWith('--exe='));
+  const packaged=process.argv.includes('--packaged')||Boolean(exeArg);
+  const executable=exeArg ? exeArg.slice(6) : path.join(root,'dist','win-unpacked','Resize Obrazy.exe');
   const profile=`--user-data-dir=${path.join(output,'profile')}`;
   // Plik przekazany jako argument, tak jak z menu „Wyślij do”.
-  const app=await electron.launch(packaged ? {executablePath:path.join(root,'dist','win-unpacked','Resize Obrazy.exe'),args:[profile,opened]} : {args:[root,profile,opened]});
+  const app=await electron.launch(packaged ? {executablePath:executable,args:[profile,opened]} : {args:[root,profile,opened]});
   try {
     const page=await app.firstWindow();
     const errors=[]; page.on('pageerror',error=>errors.push(error.message));

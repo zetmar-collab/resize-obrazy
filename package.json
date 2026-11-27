@@ -10,7 +10,9 @@
     "test": "node --test tests/*.test.cjs",
     "build": "electron-builder --win portable --x64",
     "build:dir": "electron-builder --win --dir --x64",
-    "test:app": "node scripts/check-app.cjs && node scripts/check-pwa.cjs"
+    "test:app": "node scripts/check-app.cjs && node scripts/check-pwa.cjs",
+    "build:installer": "electron-builder --win nsis --x64",
+    "build:all": "electron-builder --win portable nsis --x64"
   },
   "build": {
     "appId": "pl.marek.resize",
@@ -40,6 +42,22 @@
     },
     "portable": {
       "artifactName": "Resize-Obrazy-${version}-Windows-x64.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Resize Obrazy",
+      "multiLanguageInstaller": true,
+      "installerLanguages": [
+        "pl_PL",
+        "en_US"
+      ],
+      "language": "1045",
+      "artifactName": "Resize-Obrazy-${version}-Setup-x64.exe",
+      "deleteAppDataOnUninstall": false
     }
   },
   "dependencies": {
