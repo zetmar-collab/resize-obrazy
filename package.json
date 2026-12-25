@@ -1,6 +1,6 @@
 {
   "name": "resize-desktop",
-  "version": "1.1.0",
+  "version": "1.2.2",
   "description": "Zmiana rozmiaru obrazów offline: piksele, cale, centymetry i DPI",
   "author": "Marek",
   "license": "MIT",
@@ -25,6 +25,7 @@
       "desktop/**",
       "index.html",
       "app.js",
+      "batch.js",
       "image-math.js",
       "zip.js",
       "i18n.js",
@@ -62,12 +63,12 @@
     }
   },
   "dependencies": {
-    "sharp": "^0.35.5"
+    "sharp": "^0.35.5",
+    "exif-reader": "^2.0.3"
   },
   "devDependencies": {
     "electron": "^45.5.0",
     "electron-builder": "^26.18.0",
-    "exif-reader": "^2.0.3",
     "playwright": "^1.65.1"
   }
 }

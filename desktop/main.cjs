@@ -5,6 +5,7 @@ const zlib = require('node:zlib');
 const { randomUUID } = require('node:crypto');
 const { resize, preview, scanFolder, saveUnique, relativeParts } = require('./engine.cjs');
 const { createZip } = require('../zip.js');
+const { createUnique, writeChunks, discard, finish } = require('./files.cjs');
 const MAX_FILE = 300 * 1024 * 1024;
 const IMAGE = /\.(jpe?g|png|webp|gif|bmp|avif|tiff?)$/i;
 const sources = new Map(), destinations = new Map(), zips = new Map();
@@ -98,33 +99,30 @@ handle('zip-begin', async (language, defaultName) => {
   });
   if (result.canceled || !result.filePath) return null;
   for (const token of [...zips.keys()]) await abortZip(token);
-  const file = result.filePath.toLowerCase().endsWith('.zip') ? result.filePath : `${result.filePath}.zip`;
-  const fileHandle = await fs.open(file, 'w');
+  const requested = result.filePath.toLowerCase().endsWith('.zip') ? result.filePath : `${result.filePath}.zip`;
+  const { file, handle: fileHandle } = await createUnique(path.dirname(requested), path.basename(requested));
   const token = randomUUID();
   zips.set(token, { handle: fileHandle, file, zip: createZip({ crc32: data => zlib.crc32(data) }) });
   return { token, file };
 });
-async function writeChunks(handle, chunks) { for (const chunk of chunks) await handle.write(chunk); }
 handle('zip-add', async (token, name, bytes) => {
   const entry = zips.get(token);
   if (!entry || !(bytes instanceof Uint8Array)) throw new Error('Archiwum nie jest już otwarte.');
   relativeParts(name);
   await writeChunks(entry.handle, entry.zip.add(name, bytes));
+  return entry.zip.lastName;
 });
 handle('zip-end', async token => {
   const entry = zips.get(token);
   if (!entry) throw new Error('Archiwum nie jest już otwarte.');
-  zips.delete(token);
-  try { await writeChunks(entry.handle, entry.zip.finish()); }
-  finally { await entry.handle.close(); }
-  return entry.file;
+  try { return await finish(entry, () => entry.zip.finish()); }
+  finally { zips.delete(token); }
 });
 async function abortZip(token) {
   const entry = zips.get(token);
   if (!entry) return;
   zips.delete(token);
-  await entry.handle.close().catch(() => {});
-  await fs.unlink(entry.file).catch(() => {});
+  await discard(entry);
 }
 handle('zip-abort', abortZip);
 

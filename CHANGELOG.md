@@ -1,5 +1,27 @@
 # Historia zmian
 
+## 1.2.2
+
+- W EXE po wpisaniu obu wymiarów domyślny tryb zachowuje zadany rozmiar płótna i uzupełnia wolne miejsce kolorem ramki. Powiększanie jest domyślnie dozwolone.
+- Komunikaty przy wynikach wyjaśniają wpływ dopasowania i blokady powiększania. Tryb wielu rozmiarów blokuje pola zastępowane przez presety.
+- Testy sprawdzają wymiary zapisanych plików po zmianie zdjęcia 1080×1350 na 1080×1920.
+
+## 1.2.1
+
+- W wersji Windows przycisk **Konwertuj** uruchamia obróbkę z bieżącymi ustawieniami. Import zdjęć i edycja parametrów nie rozpoczynają konwersji.
+- W trybie zapisu na bieżąco kliknięcie **Konwertuj** otwiera okno wyboru folderu.
+- Przy nowych zadaniach eksport zbiorczy czeka na zakończenie konwersji. PWA nadal działa automatycznie.
+
+## 1.2.0
+
+- Ochrona istniejących archiwów ZIP przy kolizji, awarii i anulowaniu, obsługa krótkich zapisów i sprawdzanie podfolderów docelowych.
+- Zachowanie głębi RGB 16-bit w PNG i TIFF, poprawione wymiary presetów i przeliczenia przez procenty, ograniczenia WebP, obsługa skrajnych proporcji.
+- Kontrola wyników, raport CSV, filtr błędów, ponawianie wybranego pliku lub wszystkich błędnych.
+- Ręczne kadrowanie, jednoczesny eksport do wielu rozmiarów i oddzielnych podfolderów.
+- EXE obsługuje zapis na bieżąco i wybór pól EXIF bez GPS.
+- Zwalnianie poprzednich wyników, przyrostowa aktualizacja postępu, kontrola importu, izolacja pamięci podręcznej PWA i poprawki podglądu.
+- Rozszerzenie testów silnika, ZIP, Electron i PWA.
+
 ## 1.1.0 — 2026-11-27
 
 Poprawki błędów:

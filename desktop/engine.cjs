@@ -1,9 +1,11 @@
 const sharp = require('sharp');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const { dimensions, extras } = require('../image-math.js');
+const readExif = require('exif-reader');
+const { dimensions, extras, cropRect, checkFormat, encode } = require('../image-math.js');
 sharp.cache({ memory: 64, files: 0, items: 50 });
 sharp.concurrency(2);
+const { createUnique, finish } = require('./files.cjs');
 const extensions = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.avif', '.tif', '.tiff']);
 const OUTPUTS = ['jpeg', 'png', 'webp', 'avif', 'tiff'];
 const LOSSY = ['jpeg', 'webp', 'avif'];
@@ -12,6 +14,8 @@ const SCAN_LIMIT = 10000;
 
 // Komunikaty, które interfejs potrafi przetłumaczyć. Inne błędy Sharp zamieniamy na ogólny komunikat.
 const KNOWN = new Set([
+  'WebP obsługuje maksymalnie 16 383 px na bok. Zmniejsz obraz lub wybierz PNG.',
+  'Nie udało się zakodować obrazu. Zmień format lub wymiary.',
   'Nieobsługiwany format obrazu.', 'Nieprawidłowy format wyjściowy.', 'Jakość musi mieścić się w zakresie 40–100.',
   'DPI musi być liczbą całkowitą od 1 do 2400.', 'Nieprawidłowa jednostka.', 'Wymiary muszą być dodatnimi liczbami.',
   'Nieprawidłowy sposób dopasowania.', 'Skala musi mieścić się w zakresie 1–200%.',
@@ -102,53 +106,63 @@ async function transform(input, settings) {
   const x = extras(settings);
   const format = outputFormat(meta, settings.format);
   if (!OUTPUTS.includes(format)) throw new Error('Nieprawidłowy format wyjściowy.');
+  checkFormat(format, target);
   const quality = Number(settings.quality);
   if (!Number.isInteger(quality) || quality < 40 || quality > 100) throw new Error('Jakość musi mieścić się w zakresie 40–100.');
   const dpi = Number(settings.dpi);
   const borderColor = x.borderColor;
   const position = x.position === 'attention' ? sharp.strategy.attention : x.position;
 
+  const high = meta.depth === 'ushort' && ['png','tiff'].includes(format);
+  const fields = {};
+  if (!settings.keepMetadata && meta.exif && (settings.author || settings.camera)) {
+    let source;
+    try { source = readExif(meta.exif).Image; } catch { source = {}; }
+    const keys = [...(settings.author ? ['Artist','Copyright'] : []), ...(settings.camera ? ['Make','Model'] : [])];
+    for (const key of keys) if (typeof source?.[key] === 'string') fields[key] = source[key];
+  }
   function build(q) {
     let pipeline = sharp(input, { limitInputPixels: INPUT_PIXELS }).rotate();
+    if (target.crop && settings.focus) {
+      const {sx,sy,cw,ch} = cropRect(w,h,target.innerW,target.innerH,x.position,settings.focus);
+      pipeline = pipeline.extract({left:sx,top:sy,width:cw,height:ch});
+    }
     if (target.border) {
       const fit = target.crop ? 'cover' : target.stretch ? 'fill' : 'contain';
       pipeline = pipeline.resize(target.innerW, target.innerH, { fit, ...(target.crop ? { position } : {}), kernel: 'lanczos3', background: borderColor })
         .extend({ top: target.border, bottom: target.border, left: target.border, right: target.border, background: borderColor });
     } else {
       pipeline = pipeline.resize(target.w, target.h, {
-        fit: target.crop ? 'cover' : 'fill', ...(target.crop ? { position } : {}), kernel: 'lanczos3'
+        fit: target.crop ? 'cover' : target.pad ? 'contain' : 'fill', background: borderColor, ...(target.crop ? { position } : {}), kernel: 'lanczos3'
       });
     }
     if (x.wmText) pipeline = pipeline.composite([{ input: watermarkSvg(target, x), top: 0, left: 0 }]);
     if (format === 'jpeg') pipeline = pipeline.flatten({ background: '#ffffff' });
+    if (high) pipeline = pipeline.toColourspace(meta.space === 'grey16' && !x.wmText && !target.border ? 'grey16' : 'rgb16');
     if (settings.keepMetadata) {
       // Zachowanie pełnych EXIF/XMP/IPTC (także GPS) tylko na wyraźne życzenie.
-      pipeline = pipeline.withMetadata({ density: dpi, orientation: 1 });
+      pipeline = pipeline.keepMetadata().withDensity(dpi).withExifMerge({ IFD0: {
+        Orientation:'1', XResolution:dpi+'/1', YResolution:dpi+'/1', ResolutionUnit:'2'
+      }});
     } else {
-      pipeline = pipeline.withIccProfile('srgb').withDensity(dpi);
-      if (format !== 'tiff') pipeline = pipeline.withExif({ IFD0: { XResolution: `${dpi}/1`, YResolution: `${dpi}/1`, ResolutionUnit: '2', Software: 'Resize Obrazy' } });
+      pipeline = pipeline.withDensity(dpi);
+      if (high || (format === 'png' && meta.hasProfile)) pipeline = pipeline.keepIccProfile();
+      else pipeline = pipeline.withIccProfile('srgb');
+      if (format !== 'tiff' || Object.keys(fields).length) pipeline = pipeline.withExif({ IFD0: { ...fields, XResolution: `${dpi}/1`, YResolution: `${dpi}/1`, ResolutionUnit: '2', Software: 'Resize Obrazy' } });
     }
     return pipeline.toFormat(format, encoderOptions(format, q)).toBuffer({ resolveWithObject: true });
   }
 
-  let usedQuality = LOSSY.includes(format) ? quality : null, overLimit = false;
-  let result = await build(quality);
-  const limit = x.maxKB * 1024;
-  if (limit && LOSSY.includes(format) && result.data.length > limit) {
-    // Wyszukiwanie binarne najwyższej jakości, która mieści się w limicie.
-    let lo = 40, hi = quality - 1, best = null;
-    while (lo <= hi) {
-      const mid = Math.floor((lo + hi) / 2);
-      const attempt = await build(mid);
-      if (attempt.data.length <= limit) { best = { attempt, q: mid }; lo = mid + 1; }
-      else hi = mid - 1;
-    }
-    if (best) { result = best.attempt; usedQuality = best.q; }
-    else { if (quality > 40) result = await build(40); usedQuality = 40; overLimit = true; }
-  }
+  const {result, usedQuality, overLimit} = await encode(build, quality, x.maxKB, LOSSY.includes(format), r => r.data.length)
+    .catch(() => { throw new Error('Nie udało się zakodować obrazu. Zmień format lub wymiary.'); });
   const { data, info } = result;
+  const output = await sharp(data).metadata();
+  let tags;
+  try { if (output.exif) tags = readExif(output.exif); } catch { /* unknown tags */ }
+  const metadata = ['Artist','Copyright','Make','Model'].filter(k => tags?.Image?.[k]).map(k => k + ': ' + tags.Image[k]);
+  if (tags?.GPSInfo) metadata.push('GPS');
   const thumb = await sharp(data).resize(112, 112, { fit: 'cover' }).webp({ quality: 70 }).toBuffer();
-  return { data, thumb, width: info.width, height: info.height, sourceWidth: w, sourceHeight: h,
+  return { data, thumb, metadata, depth:output.depth, width: info.width, height: info.height, sourceWidth: w, sourceHeight: h,
     sourceDpi: meta.density || null, dpi, format, quality: usedQuality, overLimit, animated: (meta.pages || 1) > 1 };
 }
 
@@ -173,15 +187,17 @@ function relativeParts(relative) {
 async function saveUnique(folder, name, data, subdir = '') {
   checkSegment(name);
   const parts = relativeParts(subdir);
-  const dir = path.join(folder, ...parts);
-  const relative = path.relative(path.resolve(folder), path.resolve(dir));
-  if (relative.startsWith('..') || path.isAbsolute(relative)) throw new Error('Nieprawidłowa nazwa pliku.');
-  if (parts.length) await fs.mkdir(dir, { recursive: true });
-  const ext = path.extname(name), base = path.basename(name, ext);
-  for (let count = 0; ; count++) {
-    const candidate = path.join(dir, count ? `${base}-${count + 1}${ext}` : name);
-    try { await fs.writeFile(candidate, data, { flag: 'wx' }); return candidate; }
-    catch (error) { if (error.code !== 'EEXIST') throw error; }
+  const root = await fs.realpath(folder);
+  let dir = root;
+  for (const segment of parts) {
+    const next = path.join(dir, segment);
+    await fs.mkdir(next).catch(e => { if (e.code !== 'EEXIST') throw e; });
+    const stat = await fs.lstat(next);
+    if (!stat.isDirectory() || stat.isSymbolicLink() || path.relative(next, await fs.realpath(next))) {
+      throw new Error('Nieprawidłowa nazwa pliku.');
+    }
+    dir = next;
   }
+  return finish(await createUnique(dir, name), () => [data]);
 }
 module.exports = { resize, preview, scanFolder, saveUnique, relativeParts, SCAN_LIMIT };

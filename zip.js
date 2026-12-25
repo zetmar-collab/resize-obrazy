@@ -32,7 +32,7 @@
       if (finished) throw new Error('Archiwum jest już zamknięte.');
       const unique = uniqueName(name);
       const nameB = enc.encode(unique), crc = crc32(data);
-      if (count + 1 > 65535 || offset + 30 + nameB.length + data.length > 0xFFFFFFFF) throw new Error(LIMIT_ERROR);
+      if (nameB.length > 65535 || count + 1 > 65535 || offset + 30 + nameB.length + data.length > 0xFFFFFFFF) throw new Error(LIMIT_ERROR);
       const lh = new DataView(new ArrayBuffer(30));
       lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
       lh.setUint16(10, dosTime, true); lh.setUint16(12, dosDate, true); lh.setUint32(14, crc, true);
@@ -56,7 +56,7 @@
       end.setUint32(12, size, true); end.setUint32(16, offset, true);
       return [...central, new Uint8Array(end.buffer)];
     }
-    return { add, finish, get count() { return count; } };
+    return { add, finish, get lastName() { return central.length ? new TextDecoder().decode(central[central.length-1]) : ''; }, get count() { return count; } };
   }
 
   const api = { createZip, crc32: crc32js, LIMIT_ERROR };

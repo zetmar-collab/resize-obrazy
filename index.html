@@ -89,6 +89,26 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .compare figcaption{font-size:13px;color:var(--muted)}
 .dialog-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px}
 .dialog-bar h3{margin:0;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .row{max-width:100%;justify-content:flex-end}.bar .row>.btn{flex:0 1 auto;min-width:fit-content}
+@media(max-width:600px){.bar .row>.btn{min-width:0}.wrap{padding:10px}.card{padding:10px}.progress span{white-space:normal}}
+.grid>*{min-width:0}.item{grid-template-columns:56px minmax(0,1fr) auto}
+.act{flex-wrap:wrap}.info,#folderInfo,#reviewContent{overflow-wrap:anywhere}
+.tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.tools .btn{font-size:13px;padding:7px 10px}
+#reviewContent{max-height:42vh;overflow:auto}
+#reviewContent article{padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+#reviewContent article:first-child{border:0}
+#variants{max-height:200px;overflow:auto}
+#variants label{font-size:13px}
+#cropView{display:block;max-height:48vh;max-width:100%;margin:auto;cursor:crosshair;touch-action:none}
+#cropPanel{border-top:1px solid var(--line);padding-top:10px}
+#cropPanel input{width:160px}
+#privacy{font-size:13px}
+@media(max-width:600px){.item{grid-template-columns:56px minmax(0,1fr)}.act{grid-column:2}.btn{white-space:normal}.progress{flex-wrap:wrap}}
+#convertBar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0}
+#convertBar .info{flex:1;min-width:155px}
+#convert{min-width:150px;padding:11px 22px}
+#convert:not(:disabled):hover{filter:brightness(1.09)}
 </style>
 </head>
 <body>
@@ -134,6 +154,12 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
         </div>
       </details>
 
+      <details class="field" id="multi">
+        <summary>Kilka rozmiarów naraz</summary>
+        <p class="hint">Zaznaczone rozmiary zastępują ręczne wymiary. Każdy trafi do osobnego podfolderu. Pozostałe ustawienia są wspólne.</p>
+        <div id="variants"></div>
+        <button id="singleSize" type="button" class="chip">Wróć do jednego rozmiaru</button>
+      </details>
       <div id="pxBox">
         <div class="field row">
           <div><label for="w" id="wLabel">Szerokość (px)</label><input type="number" id="w" min="0.01" step="any" max="20000" placeholder="auto"></div>
@@ -143,7 +169,8 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
         <div class="field">
           <label for="fit">Gdy podasz oba wymiary</label>
           <select id="fit">
-            <option value="contain">Zmieść w polu, bez przycinania</option>
+            <option value="pad">Dokładny rozmiar, uzupełnij tłem</option>
+            <option value="contain" selected>Zmieść w polu, bez przycinania</option>
             <option value="cover">Wypełnij pole i przytnij</option>
             <option value="stretch">Rozciągnij do wymiarów</option>
           </select>
@@ -176,6 +203,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
         <input type="number" id="dpi" min="1" max="2400" step="1" value="300">
         <div class="hint" id="dpiHint">Cale × DPI = piksele. Centymetry ÷ 2,54 × DPI = piksele. Puste wymiary pozwalają zmienić samo DPI bez zmiany liczby pikseli.</div>
         <div class="hint" id="sizeHint" aria-live="polite"></div>
+        <div class="warn hint" id="limitHint" hidden>Blokada powiększania może pozostawić oryginalne wymiary. Aby uzyskać większy obraz, odznacz „Nie powiększaj mniejszych zdjęć”.</div>
       </div>
       <div class="field">
         <label for="fmt">Format wyjściowy</label>
@@ -225,6 +253,11 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 
       <div class="field">
         <label class="check"><input type="checkbox" id="keepMeta"> Zachowaj metadane EXIF (aparat, autor, lokalizacja GPS)</label>
+        <div id="selectMeta" class="desktop-only">
+          <div class="hint">Wybierz pola bez GPS</div>
+          <label class="check"><input type="checkbox" id="author"> Autor i prawa autorskie</label>
+          <label class="check"><input type="checkbox" id="camera"> Marka i model aparatu</label>
+        </div>
         <div class="hint" id="metaHint">Domyślnie metadane są usuwane; zostaje tylko DPI. Chroni to lokalizację zdjęć publikowanych w sieci.</div>
       </div>
 
@@ -232,6 +265,10 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
         <label for="nameTpl">Szablon nazwy pliku</label>
         <input type="text" id="nameTpl" maxlength="120" spellcheck="false">
         <div class="hint">Znaczniki: {name} nazwa, {w} {h} wymiary, {dpi}, {n} numer, {fmt} format.</div>
+      </div>
+      <div class="desktop-only">
+        <label class="check"><input type="checkbox" id="direct"> Zapis na bieżąco</label>
+        <p class="hint">Po wyborze folderu każdy wynik zostanie zapisany od razu. Na liście pozostaną miniatury. Wyłącz tryb i kliknij „Konwertuj”, aby przygotować pliki do ZIP.</p>
       </div>
       </fieldset>
     </section>
@@ -250,7 +287,20 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
         <label class="check"><input type="checkbox" id="keepFolders"> Zachowaj strukturę podkatalogów przy zapisie</label>
       </div>
       <p class="hint" id="folderInfo" aria-live="polite"></p>
-      <p class="hint">Wyniki zapisuj przyciskiem „Zapisz do folderu” lub jako ZIP. Oryginały pozostają bez zmian. Obrazy animowane są zapisywane jako pierwsza klatka.</p>
+      <div id="convertBar" hidden>
+        <button type="button" class="btn primary" id="convert" disabled>Konwertuj</button>
+        <span class="info" id="convertHint" aria-live="polite"></span>
+      </div>
+      <p class="hint" id="exportHint">Wyniki zapisuj przyciskiem „Zapisz do folderu” lub jako ZIP. Oryginały pozostają bez zmian. Obrazy animowane są zapisywane jako pierwsza klatka.</p>
+      <p class="warn" id="privacy" role="status" hidden></p>
+      <div class="tools" id="tools" hidden>
+        <button type="button" class="btn" id="inspect">Sprawdź wyniki</button>
+        <button type="button" class="btn" id="csv">Raport CSV</button>
+        <button type="button" class="btn" id="retry">Ponów błędne</button>
+        <label class="check"><input type="checkbox" id="onlyErrors"> Tylko błędy</label>
+      </div>
+      <p class="hint" id="batchHint" hidden></p>
+      <div id="reviewContent" hidden></div>
       <div class="progress" id="progressBox" hidden>
         <progress id="progress" max="1" value="0"></progress>
         <span id="progressText" aria-live="polite"></span>
@@ -259,6 +309,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
       <div class="bar">
         <span id="summary" class="info" role="status" aria-live="polite">Brak plików</span>
         <span class="row" style="flex:none">
+
           <button class="btn" id="resume" type="button" hidden>Wznów</button>
           <button class="btn" id="clear" type="button" disabled>Wyczyść</button>
           <button class="btn primary" id="saveFolder" type="button" disabled hidden>Zapisz do folderu</button>
@@ -279,11 +330,22 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
     <figure><img id="previewBefore" alt=""><figcaption id="previewBeforeText"></figcaption></figure>
     <figure><img id="previewAfter" alt=""><figcaption id="previewAfterText"></figcaption></figure>
   </div>
+  <div id="cropPanel" hidden>
+    <p class="hint">Przesuń kadr na obrazie lub użyj suwaków. Zmiana dotyczy tylko tego wyniku.</p>
+    <canvas id="cropView"></canvas>
+    <div class="tools">
+      <label>Poziomo <input type="range" min="0" max="100" id="cropX"></label>
+      <label>Pionowo <input type="range" min="0" max="100" id="cropY"></label>
+      <button class="btn" id="resetCrop">Przywróć ustawienia kadru</button>
+      <button class="btn primary" id="applyCrop">Zastosuj kadr</button>
+    </div>
+  </div>
 </dialog>
 
 <script src="image-math.js"></script>
 <script src="zip.js"></script>
 <script src="i18n.js"></script>
+<script src="batch.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -80,6 +80,14 @@ test('jeden wymiar, contain, cover i stretch',async()=>{
     const result=await resize(input,{...defaults,...settings}); assert.equal(result.width,w); assert.equal(result.height,h);
   }
 });
+test('1080×1350 → 1080×1920: dokładne pole, ramka i pojedynczy wymiar',async()=>{
+  const input=await sharp({create:{width:1080,height:1350,channels:3,background:'blue'}}).png().toBuffer();
+  for(const [width,height,border,w,h] of [[1080,1920,0,1080,1920],[1080,1920,2,1080,1920],[0,1920,0,1536,1920],[2160,0,0,2160,2700]]) {
+    const out=await resize(input,{...defaults,format:'jpeg',fit:'pad',width,height,border});
+    const meta=await sharp(out.data).metadata();
+    assert.deepEqual([meta.width,meta.height],[w,h]);
+  }
+});
 test('punkt kadrowania wybiera właściwą część obrazu', async () => {
   // Lewa połowa czerwona, prawa niebieska.
   const half = await sharp({ create: { width: 200, height: 100, channels: 3, background: '#ff0000' } })
@@ -198,4 +206,26 @@ test('skan: niedostępny podkatalog jest pomijany, limit i sortowanie numeryczne
     assert.equal(limited.files.length, 2); assert.equal(limited.truncated, true);
     await assert.rejects(scanFolder(path.join(dir, 'brak')));
   } finally { await fs.rm(dir, { recursive: true, force: true }); }
+});
+
+test('16-bit RGB PNG i TIFF zachowują próbki po zmianie DPI',async()=>{
+  const values = new Uint16Array([500,800,4000,501,801,4001]);
+  for (const format of ['png','tiff']) {
+    const input=await sharp(values,{raw:{width:2,height:1,channels:3}}).toColourspace('rgb16').toFormat(format,{compression:'lzw'}).toBuffer();
+    const out=await resize(input,{...defaults,format});
+    assert.equal(out.depth,'ushort');
+    assert.deepEqual(await sharp(out.data).toColourspace('rgb16').raw({depth:'ushort'}).toBuffer(),Buffer.from(values.buffer));
+  }
+});
+test('wybrane dane EXIF bez GPS i aparatu',async()=>{
+  const out=await resize(await withGps(),{...defaults,format:'jpeg',author:true});
+  assert.deepEqual(out.metadata,['Artist: Jan Kowalski']);
+  assert.ok(!readExif((await sharp(out.data).metadata()).exif).GPSInfo);
+});
+test('ręczny kadr i ograniczenie WebP',async()=>{
+  const img=await sharp({create:{width:40,height:20,channels:3,background:'red'}})
+    .extend({right:40,background:'blue'}).png().toBuffer();
+  const out=await resize(img,{...defaults,width:20,height:20,fit:'cover',focus:{x:1,y:0.5}});
+  assert.equal((await sharp(out.data).raw().toBuffer())[2],255);
+  await assert.rejects(resize(img,{...defaults,width:17000,height:10,fit:'stretch',format:'webp'}),/WebP/);
 });

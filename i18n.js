@@ -1,5 +1,49 @@
 (function(){
   const en = {
+    'Dokładny rozmiar, uzupełnij tłem':'Exact size with padding',
+    'Pole docelowe: {w} × {h} px.':'Target size: {w} × {h} px.',
+    'Wolne miejsce wypełni kolor ramki. Zdjęcie zachowa proporcje.':'The border color fills any empty space. Image proportions are preserved.',
+    'Dopasowanie może dać mniejszy wynik niż podane wymiary.':'Fitting inside the box can produce a smaller image.',
+    'Bez szerokości i wysokości liczba pikseli pozostanie bez zmian.':'Leaving both dimensions blank preserves the pixel dimensions.',
+    'Blokada powiększania może pozostawić oryginalne wymiary. Aby uzyskać większy obraz, odznacz „Nie powiększaj mniejszych zdjęć”.':'Enlargement is disabled. To increase dimensions, uncheck “Do not enlarge smaller images”.',
+    'Rozmiary określają wybrane presety. Aby wpisać wymiary, wybierz „Wróć do jednego rozmiaru”.':'Selected presets control the dimensions. Choose “Use a single size” to enter dimensions.',
+    'Wymiary ograniczone. Odznacz „Nie powiększaj mniejszych zdjęć”, aby uzyskać większy obraz.':'Size limited. Uncheck “Do not enlarge smaller images” to increase dimensions.',
+    'Zachowano proporcje w granicach pola. Aby uzyskać oba wymiary, wybierz dokładny rozmiar lub przycięcie.':'Image fitted within the box. Choose exact size or crop to match both dimensions.',
+    'Ponów':'Retry',
+    'Konwertuj':'Convert','Czeka na konwersję':'Waiting for conversion',
+    'Wybierz folder docelowy.':'Choose an output folder.',
+    'Trwa konwersja…':'Converting…',
+    'Do konwersji: {count}. Po kliknięciu wybierz folder docelowy.':'To convert: {count}. Click Convert, then choose an output folder.',
+    'Do konwersji: {count}. Sprawdź ustawienia i kliknij „Konwertuj”.':'To convert: {count}. Check the settings and click Convert.',
+    'Kliknij „Wznów”, aby dokończyć konwersję.':'Click Resume to finish converting.',
+    'Sprawdź błędy lub ponów konwersję.':'Check the errors or retry conversion.',
+    'Zapis zakończony.':'Saving complete.',
+    'Konwersja zakończona. Zapisz wyniki do folderu lub ZIP.':'Conversion complete. Save to a folder or ZIP.',
+    'Dodaj zdjęcia i ustaw parametry konwersji.':'Add images and configure the conversion settings.',
+    'Kilka rozmiarów naraz':'Multiple sizes',
+    'Zaznaczone rozmiary zastępują ręczne wymiary. Każdy trafi do osobnego podfolderu. Pozostałe ustawienia są wspólne.':'Selected sizes override manual dimensions. Each size gets its own subfolder. All other settings are shared.',
+    'Wróć do jednego rozmiaru':'Use a single size',
+    'Wybierz pola bez GPS':'Select fields without GPS',
+    'Autor i prawa autorskie':'Author and copyright',
+    'Marka i model aparatu':'Camera make and model',
+    'Zapis na bieżąco':'Save as you go',
+    'Po wyborze folderu każdy wynik zostanie zapisany od razu. Na liście pozostaną miniatury. Wyłącz tryb i kliknij „Konwertuj”, aby przygotować pliki do ZIP.':'Choose a folder to save each result immediately. Only thumbnails remain in the list. Turn this off and click Convert to prepare files for ZIP.',
+    'Sprawdź wyniki':'Check results','Raport CSV':'CSV report','Ponów błędne':'Retry failed','Tylko błędy':'Errors only',
+    'Wybierz folder i rozpocznij zapis':'Choose folder and start saving',
+    'Przesuń kadr na obrazie lub użyj suwaków. Zmiana dotyczy tylko tego wyniku.':'Drag the crop on the image or use sliders. Only this output will change.',
+    'Poziomo':'Horizontal','Pionowo':'Vertical','Przywróć ustawienia kadru':'Reset crop','Zastosuj kadr':'Apply crop',
+    'Zapisano':'Saved','Pełne EXIF, możliwe GPS':'All EXIF, may include GPS',
+    'Ograniczono powiększenie':'Enlargement limited','Obrócono pole':'Target rotated',
+    'Nie udało się zapisać ustawień.':'Could not save settings.',
+    'Pominięto pliki ponad limit 10 000 wyników: {count}.':'Skipped files exceeding the 10,000 output limit: {count}.',
+    'Czeka na wybór folderu':'Waiting for folder selection',
+    'WebP obsługuje maksymalnie 16 383 px na bok. Zmniejsz obraz lub wybierz PNG.':'WebP supports up to 16,383 pixels per side. Reduce dimensions or choose PNG.',
+    'Nie udało się zakodować obrazu. Zmień format lub wymiary.':'Could not encode the image. Change the format or dimensions.',
+    'ZIP jest za duży. Podziel pliki na mniejsze partie.':'ZIP is too large. Split files into smaller batches.',
+    'Zapis nie powiódł się.':'Write failed.',
+    'Źródło':'Source','Wynik':'Output','Bajty':'Bytes','Błąd':'Error','Gotowy':'Ready',
+    'Zbyt wiele wyników. Wybierz mniej rozmiarów.':'Too many outputs. Select fewer sizes.',
+    'Zakończono zapis. Zapisane pliki: {count}.':'Finished saving. Files saved: {count}.',
     'Zmiana rozmiaru obrazów':'Image Resizer',
     'Działa offline. Pliki nie opuszczają Twojego urządzenia.':'Works offline. Your files stay on your device.',
     'Motyw':'Theme', 'Systemowy':'System', 'Jasny':'Light', 'Ciemny':'Dark', 'Język':'Language',
@@ -100,14 +144,14 @@
   function applyTheme() { document.documentElement.dataset.theme=theme==='system' ? (media.matches?'dark':'light') : theme; }
   applyTheme(); media.addEventListener('change',applyTheme);
   function t(text, values={}) {
-    return (language==='en' ? en[text] || text : text).replace(/\{(\w+)\}/g, (match,key)=>values[key]===undefined?match:String(values[key]));
+    return (language==='en' ? Object.hasOwn(en,text) ? en[text] : text : text).replace(/\{(\w+)\}/g, (match,key)=>values[key]===undefined?match:String(values[key]));
   }
   const records=[];
   function init(onChange) {
     const walker=document.createTreeWalker(document.documentElement,NodeFilter.SHOW_TEXT);
     while(walker.nextNode()) {
       const node=walker.currentNode, key=node.textContent.trim();
-      if(en[key] && !node.parentElement.closest('script,style,#list,#summary,#folderInfo,#sizeHint,#wLabel,#hLabel,#customPresets,#progressText,#sendToInfo,#previewDialog')) records.push({node,original:node.textContent,key});
+      if(en[key] && !node.parentElement.closest('script,style,#list,#summary,#folderInfo,#sizeHint,#wLabel,#hLabel,#customPresets,#progressText,#sendToInfo,#previewTitle,#previewBeforeText,#previewAfterText,#previewClose')) records.push({node,original:node.textContent,key});
     }
     for(const attribute of ['aria-label','placeholder']) document.querySelectorAll('['+attribute+']').forEach(node=>{
       const key=node.getAttribute(attribute); if(en[key]) records.push({node,key,attribute});

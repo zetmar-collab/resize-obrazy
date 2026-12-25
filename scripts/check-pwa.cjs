@@ -29,6 +29,7 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     await page.goto(`http://127.0.0.1:${server.address().port}/index.html`);
     assert.equal(await page.locator('#saveFolder').isHidden(), true);
+    assert.equal(await page.locator('#convert').isHidden(), true);
     assert.equal(await page.locator('#fmt option[value="image/tiff"]').count(), 0);
     assert.equal(await page.locator('#keepMeta').isDisabled(), true);
     await page.locator('#w').fill('300');
@@ -56,6 +57,16 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
     const archive = path.join(fixtures, 'wyniki.zip');
     await (await zip).saveAs(archive);
     assert.equal((await fs.readFile(archive)).readUInt32LE(0), 0x04034b50);
+    const report=page.waitForEvent('download');
+    await page.click('#csv');
+    const csv=await fs.readFile(await (await report).path(),'utf8');
+    assert.match(csv,/zdjęcie.png/); assert.match(csv,/wynik|Zapisano/i);
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+    await page.context().setOffline(true);
+    await page.reload();
+    await page.waitForFunction(()=>!!window.batch && !!window.imageMath);
+    await page.setInputFiles('#file',photo);
+    await page.waitForFunction(()=>!document.querySelector('#zip').disabled);
     assert.deepEqual(errors, []);
     console.log('OK: PWA — Canvas, przycięcie, ramka w mm, znak wodny, pobieranie i ZIP.');
   } finally {
